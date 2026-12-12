@@ -10,11 +10,18 @@ prefix of the section name.
 ## Unreleased
 
 ### Changed
+- comments only, no change to what is built: `qemu-kernel-malta/build.sh`
+  no longer says its kernel tarball is the pin odi-oss `kernel/618/fetch.sh`
+  uses (odi-oss now pins 6.18.67; this image and the uclibc headers stay on
+  6.18.53). `test/run.sh` says it builds four programs, not three, and also
+  checks that a non-ELF file is refused. The adjtimex patch and
+  `uclibc/build.sh` now say the Linux 6.18.53 headers this image installs
+  define `__NR_clock_adjtime` (o32 syscall 341 in its syscall table), where
+  they hedged that 6.18 might have dropped it.
 - comments only, no change to what is built: `uclibc/build.sh` no longer
   says all three target flags are baked into gcc (only `-march=mips2` is) and
   says the adjtimex patch covers a branch that headers defining
-  `__NR_clock_adjtime` do not compile (the Linux 6.1 o32 headers in the
-  freestanding image do; the 6.18 headers were not inspected); the header of that patch says the same instead of
+  `__NR_clock_adjtime` do not compile; the header of that patch says the same instead of
   "this device runs 2.6.30.9"; `isa/isa-audit` says `isa-allowlist` is a
   wrapper, not the same script.
 - docs: README, AGENTS.md and this file brought in line with the code. The

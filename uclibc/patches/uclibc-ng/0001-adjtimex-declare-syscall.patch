@@ -10,10 +10,9 @@ function declaration is an error rather than a warning, so the build stops:
 
 The branch is simply unexercised upstream: nobody builds uClibc-ng against a
 pre-2.6.39 kernel any more. The stock firmware runs 2.6.30.9; this
-toolchain installs Linux 6.18 headers; the o32 headers of Linux 6.1 define
-__NR_clock_adjtime (checked), so the branch the patch fixes is not compiled
-here unless 6.18 dropped it. Kept for builds against
-older headers.
+toolchain installs Linux 6.18.53 headers, whose o32 syscall table defines
+clock_adjtime (341), so the branch the patch fixes is not compiled here.
+Kept for builds against older headers.
 
 Worth reporting upstream; it is a real bug, not a local quirk.
 
