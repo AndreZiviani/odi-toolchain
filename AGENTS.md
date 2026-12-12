@@ -6,9 +6,10 @@ about changing them without breaking a consumer.
 
 ## What this is
 
-Two container images, built from this repository by CI and pulled by digest
-by three projects: odi-oss (the firmware image), odi-sfp-exporter (`metricsd`)
-and odi-ui (`confd`). Nothing here builds a firmware or a binary for the
+Three container images, built from this repository by CI and pulled by digest
+by three projects: odi-oss (the firmware image and its qemu test), odi-sfp-exporter
+(`metricsd`) and odi-ui (`confd`). Two are compilers (uclibc, freestanding);
+the third is a stock qemu test kernel (`qemu-kernel-malta`). Nothing here builds a firmware or a binary for the
 stick; it builds the compilers that do.
 
 ## Build and test commands
@@ -17,15 +18,17 @@ stick; it builds the compilers that do.
     make freestanding   # the freestanding image, :local
     make test           # builds it, then runs test/run.sh inside it
     make uclibc         # the uclibc image, :local -- about an hour
+    make qemu-kernel-malta  # the qemu kernel image, :local -- about ten minutes
 
-CI (`.github/workflows/ci.yml`) runs lint and `make test` on every push and
-pull request; the uclibc image is built on a tag, or on demand through
-workflow_dispatch with `uclibc: true`.
+CI (`.github/workflows/ci.yml`) runs lint and `make test` on every push to
+main and every pull request (the freestanding image again on an arm64
+runner); the uclibc and qemu kernel images are built on a tag, or on demand
+through workflow_dispatch with `uclibc: true` or `qemu_kernel: true`.
 
 ## House rules
 
 - **A published version is immutable.** Never move or reuse a tag
-  (`uclibc-v<N>`, `freestanding-v<N>`). A change is a new integer, and each
+  (`uclibc-v<N>`, `freestanding-v<N>`, `qemu-malta-v<N>`). A change is a new integer, and each
   consumer moves its digest pin in its own reviewed branch. Consumers pin
   the digest, so a moved tag would not even reach them -- it would only make
   the tag lie.
@@ -36,16 +39,17 @@ workflow_dispatch with `uclibc: true`.
   with the new image and compare its binaries to the ones built with the
   old one -- identical, or every difference explained.
 - **The target flags must reach the libraries.** `-march=mips2
-  -mno-branch-likely -mdivide-breaks` is baked into gcc and passed as
-  `CFLAGS_FOR_TARGET`; `uclibc/audit-libs.sh` runs inside the image build
-  and fails it on any trapping instruction in `libc.a` or `libgcc.a`. Never
+  -mno-branch-likely -mdivide-breaks` is passed as `CFLAGS_FOR_TARGET` (and
+  to uClibc-ng as `UCLIBC_EXTRA_CFLAGS`); only `-march=mips2` is also the
+  gcc default (`--with-arch`). `uclibc/audit-libs.sh` runs inside the image
+  build and fails it on a trapping instruction in the target libraries. Never
   weaken that step to get a build through.
 - **The ISA allowlist grows only by execution on the device**, never from a
   datasheet or an ISA level. An unverified mnemonic is exit 2 from
   `isa-allowlist`: execute it on a stick, then add it to `ALLOW` in
-  `isa/isa-audit` with the date and what was run. `flags.mk` and
-  `isa/isa-audit` explain the two baselines (mips1 freestanding, mips2 for
-  uClibc-ng); do not unify them without a measurement that says otherwise.
+  `isa/isa-audit` with the date and what was run. `flags.mk` explains
+  the two baselines (mips1 freestanding, mips2 for uClibc-ng) and
+  `isa/isa-audit` the lists; do not unify the baselines without a measurement that says otherwise.
 - **Pin every input.** Sources by URL and SHA-256, base images by digest,
   apt by snapshot timestamp. A new source without a pinned hash is refused
   by `fetch()` in `uclibc/build.sh`, on purpose.

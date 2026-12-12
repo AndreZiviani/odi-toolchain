@@ -12,7 +12,7 @@ forbidden instructions. odi-oss needs a uClibc-ng toolchain targeting that
 CPU plus a matching kernel build, and its freestanding userland tools
 (`diag`, `nv`, `omcid`, `confd`, `metricsd`, ...) need a small, reproducible
 build image. Building gcc, binutils and uClibc-ng from source takes about
-45 minutes, so this repository publishes the results as prebuilt container
+an hour, so this repository publishes the results as prebuilt container
 images, pinned by digest, shared by odi-oss, odi-ui and odi-sfp-exporter.
 
 | image | what it is | used by |
@@ -41,12 +41,12 @@ Pin the **digest**, not the tag. A tag can be moved; a digest names exactly
 one set of bytes, so a build that pulls it is the build that was verified.
 Each consumer keeps its pin in one place:
 
-    ghcr.io/andreziviani/odi-toolchain-freestanding:v2@sha256:<digest>
+    ghcr.io/andreziviani/odi-toolchain-freestanding:v4@sha256:<digest>
 
 The digests of every published version are in the summary of the
-`publish` job that built it (Actions, the tag run). Pull and use:
+`manifest` job of its tag run (Actions); `Versions` below lists them too. Pull and use:
 
-    docker pull ghcr.io/andreziviani/odi-toolchain-freestanding:v2@sha256:<digest>
+    docker pull ghcr.io/andreziviani/odi-toolchain-freestanding:v4@sha256:<digest>
     docker run --rm -v "$PWD":/src -w /src <that ref> make ...
 
 The uclibc image is `linux/amd64` only (building gcc under arm64 emulation
@@ -81,7 +81,8 @@ with it.
 
 - **Sources** by URL and SHA-256 (`uclibc/build.sh`): binutils, gcc and
   uClibc-ng, and the kernel.org Linux 6.18 release the UAPI headers come
-  from. The GNU tarballs were checked against their signatures when pinned.
+  from; `qemu-kernel-malta/build.sh` pins the same kernel tarball for the
+  qemu kernel. The GNU tarballs were checked against their signatures when pinned.
 - **Base images** by digest.
 - **Debian packages** by snapshot.debian.org timestamp (`SNAPSHOT` in each
   Dockerfile, `common/apt-snapshot.sh`), and in the freestanding image the
@@ -110,6 +111,9 @@ mnemonics confirmed on the hardware).
 
 | tag | reference | notes |
 |---|---|---|
+| `freestanding-v4` | `ghcr.io/andreziviani/odi-toolchain-freestanding:v4@sha256:0a9c22636410c8c044a210c6a86751ce538a4168446c4f7bc5a428909d8b8cf5` | adds `strace` 6.1-0.1 for odi-oss `make test-rcs`; same compiler as v2; the multi-architecture index digest |
+| `freestanding-v3` | `ghcr.io/andreziviani/odi-toolchain-freestanding:v3@sha256:745d1f1a2eb0fc9cb3e1a76986d86586f9178735cf2459e5719c2b2bd95bff18` | `bltzl` moves to the deny list of `isa-audit` and `isa-allowlist`; the compiler is unchanged |
+| `uclibc-v4` | `ghcr.io/andreziviani/odi-toolchain-uclibc:v4@sha256:87dcc2b8fe16497b0c608162085b546b1bfb7d950b15c799eb42135dfe8f6782` | `bltzl` refused by the ISA tools and `uclibc/audit-libs.sh`; no change to the libraries |
 | `uclibc-v2` | `ghcr.io/andreziviani/odi-toolchain-uclibc:v2@sha256:5305427b3e87eb2e3f2416778e68cbbb46c3f8b3dfb1317b52eedad803115910` | minimal: bookworm-slim final stage, host programs stripped; same target libraries as v1 |
 | `uclibc-v3` | `ghcr.io/andreziviani/odi-toolchain-uclibc:v3@sha256:fa9f1d9dd45b74ea0b10b3f9a74700782438875d9457a7aaf9161077109f5e68` | `syslog()` reconnects on `ECONNREFUSED` (patch 0002); otherwise as v2 |
 | `freestanding-v2` | `ghcr.io/andreziviani/odi-toolchain-freestanding:v2@sha256:a0342d9662553d725b29be891d5647393f76768c7cf3decb34b4f4bb2e0de611` | minimal: `qemu-mips-static` only, `python3-minimal`; same compiler as v1 |
@@ -117,18 +121,21 @@ mnemonics confirmed on the hardware).
 | `uclibc-v1` | `ghcr.io/andreziviani/odi-toolchain-uclibc:v1@sha256:804c8b4b30d61c93663a6bf3986c075680bb1894d81a95d0fff4738ef4472ed1` | first release; superseded by v2 |
 | `freestanding-v1` | `ghcr.io/andreziviani/odi-toolchain-freestanding:v1@sha256:e1e6ae4da43a9246347b39a50241a2eca953e383e7c5624492d82c034ec90686` | first release; superseded by v2 |
 
-Every row builds the same binaries: an odi-oss image built with v1 or v2
-is identical file for file to one built with the toolchain these images
-replaced, build timestamps aside, and odi-sfp-exporter v1.0.3 and odi-ui v1.0.4
-rebuild byte-for-byte to their releases.
+The v1 and v2 rows build the same binaries: an odi-oss image built with v1
+or v2 is identical file for file to one built with the toolchain these
+images replaced, build timestamps aside, and odi-sfp-exporter v1.0.3 and
+odi-ui v1.0.4 rebuild byte-for-byte to their releases. `uclibc-v3` is the
+first row that changes libc (the `syslog()` patch); every later change is
+listed in `CHANGELOG.md`.
 
 ## Releasing
 
-    git tag -s freestanding-v3 && git push origin freestanding-v3
-    git tag -s uclibc-v3 && git push origin uclibc-v3
-    git tag -s qemu-malta-v2 && git push origin qemu-malta-v2
+    git tag -s freestanding-v<N> && git push origin freestanding-v<N>
+    git tag -s uclibc-v<N> && git push origin uclibc-v<N>
+    git tag -s qemu-malta-v<N> && git push origin qemu-malta-v<N>
 
-The workflow builds and pushes the image and prints its digest; update the
+The workflow builds and pushes the image, one job per architecture, joins
+them under the tag and prints the digest; update the
 pin in each consumer by hand, in its own branch, and rebuild there. Versions
 are plain integers and never reused.
 
@@ -142,12 +149,12 @@ are plain integers and never reused.
     qemu-kernel-malta/build.sh     fetch, verify, malta_defconfig + fragment, build vmlinux
     qemu-kernel-malta/config.fragment  the overrides on top of malta_defconfig (initramfs, net, console)
     freestanding/Dockerfile  the freestanding image
-    isa/isa-audit            the ISA gate; isa-allowlist is the same script
+    isa/isa-audit            the ISA gate; isa-allowlist is a wrapper running it with --allowlist
     isa/probes/bltzl.S       the on-device probe that put bltzl on the deny list
     flags.mk                 target flags for both baselines, and why
     common/apt-snapshot.sh   freezes apt at a snapshot.debian.org timestamp
     test/run.sh              ISA audit self-test (make test)
-    .github/workflows/ci.yml lint + self-test on every push; publish on tags
+    .github/workflows/ci.yml lint + self-test on pushes to main and pull requests; publish on tags
 
 ## Licensing
 
