@@ -2,7 +2,9 @@
 #
 # The ISA gate for the RLX5281: refuse a binary that carries an instruction
 # this CPU lacks. Installed in both images as /usr/local/bin/isa-audit, with
-# isa-allowlist beside it (the same script, the other way round).
+# isa-allowlist beside it, a wrapper that runs this script with --allowlist
+# (the basename check below also selects the allow list if the script is
+# ever copied or linked under that name).
 #
 #     isa-audit     <elf> [<elf>...]    deny list: instructions known to trap
 #     isa-allowlist <elf> [<elf>...]    allow list: anything not confirmed
