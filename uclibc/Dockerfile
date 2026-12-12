@@ -31,7 +31,7 @@ RUN apt-snapshot.sh "$SNAPSHOT" \
 		curl ca-certificates xz-utils bzip2 file rsync python3 perl patch \
 		gawk \
 	&& rm -rf /var/lib/apt/lists/*
-COPY uclibc/build.sh uclibc/audit-libs.sh /src/
+COPY uclibc/build.sh uclibc/audit-libs.sh isa/isa-audit /src/
 COPY uclibc/patches /src/patches
 # One layer: the work tree (several GB of objects) is deleted in the same
 # step that makes it, so it never reaches a layer.

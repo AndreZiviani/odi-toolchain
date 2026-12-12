@@ -58,10 +58,18 @@
 # Debian mips-linux-gnu- in the freestanding one.
 set -eu
 
+# The conditional-trap family, branch-likely, and the SPECIAL2 pair. bltzl is
+# here because it was measured misexecuting. The other branch-likely forms
+# (bgezl blezl bgtzl bltzall bgezall) were never executed, so they are not on
+# the allow list and isa-allowlist reports them as unverified.
+DENY='^(mul|clz|clo|teq|tne|tge|tgeu|tlt|tltu|teqi|tnei|tgei|tgeiu|tlti|tltiu|beql|bnel|beqzl|bnezl|bltzl)$'
+# uclibc/audit-libs.sh reads the list from here, so the library audit and the
+# binary audit cannot disagree about what traps.
+if [ "${1:-}" = --print-deny ]; then echo "$DENY"; exit 0; fi
+
+# The allow-list mode comes from --allowlist, which isa-allowlist passes; it
+# is not guessed from the name this script was called by.
 mode=deny
-case $(basename "$0") in
-isa-allowlist) mode=allow ;;
-esac
 if [ "${1:-}" = --allowlist ]; then mode=allow; shift; fi
 [ $# -gt 0 ] || { echo "usage: $(basename "$0") <elf> [<elf>...]" >&2; exit 1; }
 
@@ -75,11 +83,6 @@ pick() {
 OBJDUMP=${OBJDUMP:-$(pick objdump)}
 READELF=${READELF:-$(pick readelf)}
 
-# The conditional-trap family, branch-likely, and the SPECIAL2 pair. bltzl is
-# here because it was measured misexecuting. The other branch-likely forms
-# (bgezl blezl bgtzl bltzall bgezall) were never executed, so they are not on
-# the allow list and isa-allowlist reports them as unverified.
-DENY='^(mul|clz|clo|teq|tne|tge|tgeu|tlt|tltu|teqi|tnei|tgei|tgeiu|tlti|tltiu|beql|bnel|beqzl|bnezl|bltzl)$'
 # The RLX5281 has no FPU. Any FP mnemonic (add.s, cvt.d.w, c.eq.s) or a
 # coprocessor-1 move, load or branch is a soft-float build gone wrong.
 FP='^([a-z][a-z0-9]*[.][a-z0-9.]+|mfc1|mtc1|cfc1|ctc1|lwc1|swc1|ldc1|sdc1|bc1f|bc1t|bc1fl|bc1tl)$'

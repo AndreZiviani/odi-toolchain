@@ -11,6 +11,19 @@ stories together.
 ## Unreleased
 
 ### Changed
+- uclibc: `uclibc/audit-libs.sh`, the library audit of the image build, now
+  disassembles with `-m mips:isa32`, as `isa/isa-audit` always did. The
+  library objects are flagged mips2, and at that level objdump prints the
+  SPECIAL2 encodings as `.word`, so `mul`, `clz` and `clo` in a library were
+  counted as zero. It also reads its deny list from `isa-audit --print-deny`
+  instead of keeping a shorter copy (it lacked `clo`, `tne`, `tge*`, `tlt*`
+  and the `t*i` forms), so the two audits cannot disagree again. `isa-audit`
+  no longer picks the allow-list mode from the name it was called by (dead:
+  `isa-allowlist` passes `--allowlist`). `make test` builds one library per
+  denied instruction and checks the library audit refuses each, and that the
+  excused `hardcfr.o` still passes. Not yet run against the real uClibc
+  libraries: the next uclibc build runs it, and `odi-audit-libs` can be run in
+  the current image first. No image change until then.
 - ci: a tag now builds each architecture on a runner of that architecture
   (`ubuntu-24.04-arm` for arm64) and joins them under the version tag in a
   `manifest` job, instead of building arm64 under QEMU on the amd64 runner.

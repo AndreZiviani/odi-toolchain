@@ -21,11 +21,22 @@ OBJDUMP=$PREFIX/bin/$TARGET-objdump
 
 [ -x "$OBJDUMP" ] || { echo "no toolchain at $PREFIX -- build it first" >&2; exit 1; }
 
-# Measured by executing each one on the device. beqzl/bnezl are assembler
-# aliases for beql/bnel against $zero: omitting them once under-reported a
-# binary by 62 instructions. bltzl does not trap but misexecutes (the delay
-# slot runs and control falls through, taken or not), so it is refused too.
-ILLEGAL='^(mul|clz|teq|beql|bnel|beqzl|bnezl|bltzl)$'
+# The deny list is the one the binary audit uses (isa/isa-audit
+# --print-deny): measured by executing each instruction on the device, plus
+# the rest of its encoding class. beqzl/bnezl are assembler aliases for
+# beql/bnel against $zero: omitting them once under-reported a binary by 62
+# instructions. bltzl does not trap but misexecutes (the delay slot runs and
+# control falls through, taken or not), so it is refused too. It sits beside
+# this script in the image (odi-audit-libs, isa-audit) and in the build stage
+# (/src), and in isa/ in a checkout.
+here=$(cd "$(dirname "$0")" && pwd)
+ISA_AUDIT=
+for c in "$here/isa-audit" "$here/../isa/isa-audit"; do
+	[ -f "$c" ] && { ISA_AUDIT=$c; break; }
+done
+[ -n "$ISA_AUDIT" ] || { echo "no isa-audit next to $0" >&2; exit 1; }
+ILLEGAL=$(sh "$ISA_AUDIT" --print-deny)
+[ -n "$ILLEGAL" ] || { echo "empty deny list from $ISA_AUDIT" >&2; exit 1; }
 
 # hardcfr.o is the GCC hardened control-flow redundancy runtime, pulled in
 # only by -fharden-control-flow-redundancy, which nothing here compiles with.
@@ -50,7 +61,10 @@ do
 	[ -f "$lib" ] || continue
 	total=$((total + 1))
 	# Disassemble per member so an excused one can be dropped by name.
-	n=$("$OBJDUMP" -d "$lib" 2>/dev/null \
+	# -m mips:isa32, as isa-audit does: the library objects are flagged
+	# mips2, and at that level objdump decodes the SPECIAL2 encodings (mul,
+	# clz, clo) as .word, so they would count as zero.
+	n=$("$OBJDUMP" -d -m mips:isa32 "$lib" 2>/dev/null \
 	  | awk -v skip="$SKIP_MEMBERS" -F'\t' '
 		/^[^ \t].*\.o:/ { member = $0; next }
 		NF>=3 {
