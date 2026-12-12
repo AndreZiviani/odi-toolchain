@@ -10,6 +10,9 @@ prefix of the section name.
 ## Unreleased
 
 ### Changed
+- docs: README says the digest of a tag published before `freestanding-v4`
+  is in the summary of its `publish` job; the `manifest` job exists only
+  since the workflow change that published `freestanding-v4`.
 - comments only, no change to what is built: `qemu-kernel-malta/build.sh`
   no longer says its kernel tarball is the pin odi-oss `kernel/618/fetch.sh`
   uses (odi-oss now pins 6.18.67; this image and the uclibc headers stay on
