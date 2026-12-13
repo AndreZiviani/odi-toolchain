@@ -1,8 +1,10 @@
 #!/bin/sh
 # Self-test for the freestanding image and the ISA audit, run inside the
-# image (make test). Builds three tiny programs and checks that the audit
-# says what it must about each: clean at mips1, a trap at mips32 (mul), and
-# unverified at mips32r2 (seb), refused on bltzl. Then runs the clean one under qemu.
+# image (make test). Builds four tiny programs and checks that the audit
+# says what it must about each: clean at mips1, a trap at mips32 (mul),
+# unverified at mips32r2 (seb), and refused on bltzl (the device probe). Then
+# checks that a file that is not an ELF is refused, and runs the clean
+# program under qemu.
 set -eu
 cd "$(dirname "$0")"
 out=$(mktemp -d)

@@ -5,9 +5,10 @@
 # freestanding image. Runs inside qemu-kernel-malta/Dockerfile build stage;
 # JOBS sets -j for make.
 #
-# The tarball URL and SHA-256 are the same pin odi-oss kernel/618/fetch.sh
-# uses for its own (different, patched) kernel build -- one upstream
-# release, two configurations built from it.
+# The tarball URL and SHA-256 are the same pin uclibc/build.sh uses for the
+# UAPI headers. odi-oss kernel/618/fetch.sh pins its own 6.18 point release
+# for the stick kernel and moves it on its own schedule, so the two need not
+# match: this kernel only stands in for a board qemu cannot emulate.
 set -eu
 JOBS=${JOBS:-4}
 VERSION=6.18.53

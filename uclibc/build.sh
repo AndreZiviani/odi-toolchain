@@ -177,7 +177,8 @@ if ! have "$SYSROOT/usr/lib/libc.a"; then
 	tar xf "$t" -C "$WORK/uclibc" --strip-components=1
 	# Patches against upstream, each with its reasoning in the header. The
 	# adjtimex one covers an old-kernel branch that headers defining
-	# __NR_clock_adjtime (Linux 6.1 does, checked) do not compile; the syslog one is a real upstream bug.
+	# __NR_clock_adjtime do not compile (the Linux 6.18.53 headers installed
+	# above do: o32 syscall 341); the syslog one is a real upstream bug.
 	for pat in "$SRC"/patches/uclibc-ng/*.patch; do
 		[ -f "$pat" ] || continue
 		echo "  patch: $(basename "$pat")"

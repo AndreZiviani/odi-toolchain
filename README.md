@@ -43,8 +43,9 @@ Each consumer keeps its pin in one place:
 
     ghcr.io/andreziviani/odi-toolchain-freestanding:v4@sha256:<digest>
 
-The digests of every published version are in the summary of the
-`manifest` job of its tag run (Actions); `Versions` below lists them too. Pull and use:
+The digest of each published version is in the job summary of its tag run
+(Actions): the `manifest` job since `freestanding-v4`, the `publish` job
+for the tags before it. `Versions` below lists them too. Pull and use:
 
     docker pull ghcr.io/andreziviani/odi-toolchain-freestanding:v4@sha256:<digest>
     docker run --rm -v "$PWD":/src -w /src <that ref> make ...
