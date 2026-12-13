@@ -21,9 +21,11 @@ stories together.
   no longer picks the allow-list mode from the name it was called by (dead:
   `isa-allowlist` passes `--allowlist`). `make test` builds one library per
   denied instruction and checks the library audit refuses each, and that the
-  excused `hardcfr.o` still passes. Not yet run against the real uClibc
-  libraries: the next uclibc build runs it, and `odi-audit-libs` can be run in
-  the current image first. No image change until then.
+  excused `hardcfr.o` still passes. Run against the real libraries of
+  `uclibc-v4` (20 archives, its binutils 2.47 objdump): no hit, as with the
+  old audit; the one instruction the old decode printed as `.word` there is
+  `jr.hb` in libgcc.a `__speculation_barrier`, which is not on the deny list.
+  The next uclibc build runs it too. No image change until then.
 - ci: a tag now builds each architecture on a runner of that architecture
   (`ubuntu-24.04-arm` for arm64) and joins them under the version tag in a
   `manifest` job, instead of building arm64 under QEMU on the amd64 runner.
