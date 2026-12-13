@@ -3,9 +3,10 @@
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adapted for this repository's independently versioned image tracks
 (`uclibc-vN`, `freestanding-vN`, `qemu-malta-vN`). Each section is named
-after the tag that published it and is dated by that tag; the sections are
-newest first by date, with the tracks interleaved, and the track is the
-prefix of the section name.
+after the tag that published it and is dated by the day its publish run
+started (the tag objects of the first four, v1 and v2 of both tracks, carry
+the later date 2026-09-26); the sections are newest first by date, with the
+tracks interleaved, and the track is the prefix of the section name.
 
 ## Unreleased
 
@@ -36,8 +37,9 @@ prefix of the section name.
   AGENTS.md says three images, lists the qemu kernel target, tag and
   workflow input, and no longer says the target flags are baked into gcc:
   only `-march=mips2` is (`--with-arch`), the other two reach the libraries
-  through `CFLAGS_FOR_TARGET`. The freestanding-v4 section is dated by its tag
-  (2026-11-09; the publish first failed on 2026-11-05). No image change.
+  through `CFLAGS_FOR_TARGET`. The freestanding-v4 section is dated by the run
+  that published it (2026-11-09; the first run, on 2026-11-05, was cancelled
+  after hanging). No image change.
 - ci: a tag now builds each architecture on a runner of that architecture
   (`ubuntu-24.04-arm` for arm64) and joins them under the version tag in a
   `manifest` job, instead of building arm64 under QEMU on the amd64 runner.
