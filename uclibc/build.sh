@@ -33,9 +33,12 @@
 # THE TRAP THAT SANK AN EARLIER ATTEMPT: those flags must reach the TARGET
 # LIBRARIES, not just the final compile. A crosstool-NG build with the flags
 # applied only to the application left 64 teq in libgcc.a and 95 in libc.a.
-# Here they are baked into the gcc configuration (--with-arch) AND passed as
-# CFLAGS_FOR_TARGET, and uclibc/audit-libs.sh checks the built libraries
+# Here -march is the gcc default (--with-arch) AND all three flags are passed
+# as CFLAGS_FOR_TARGET, and uclibc/audit-libs.sh checks the built libraries
 # rather than trusting either -- the image build fails if it finds one.
+# (Only -march is a gcc default, through --with-arch; the other two flags
+# are given to the libraries by CFLAGS_FOR_TARGET for libgcc and by
+# UCLIBC_EXTRA_CFLAGS for libc, and a consumer passes them itself.)
 #
 # Kernel headers come from a pristine kernel.org Linux 6.18 release, the
 # kernel this toolchain builds, so no header declares a syscall that kernel
@@ -172,9 +175,9 @@ if ! have "$SYSROOT/usr/lib/libc.a"; then
 	t=$(fetch "https://downloads.uclibc-ng.org/releases/$UCLIBC/uClibc-ng-$UCLIBC.tar.xz" "$UCLIBC_SHA256")
 	rm -rf "$WORK/uclibc"; mkdir -p "$WORK/uclibc"
 	tar xf "$t" -C "$WORK/uclibc" --strip-components=1
-	# Patches against upstream, each with its reasoning in the header. They
-	# exist because old-kernel code paths nobody exercises any more still
-	# get compiled, not because of anything local.
+	# Patches against upstream, each with its reasoning in the header. The
+	# adjtimex one covers an old-kernel branch that headers defining
+	# __NR_clock_adjtime (Linux 6.1 does, checked) do not compile; the syslog one is a real upstream bug.
 	for pat in "$SRC"/patches/uclibc-ng/*.patch; do
 		[ -f "$pat" ] || continue
 		echo "  patch: $(basename "$pat")"

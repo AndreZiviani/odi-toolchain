@@ -2,15 +2,34 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adapted for this repository's independently versioned image tracks
-(`uclibc-vN`, `freestanding-vN`, `qemu-malta-vN`). Entries below are grouped
-by track, newest first within each track, because the tracks change for
-unrelated reasons (a uClibc-ng bump versus a Debian toolchain bump versus a
-kernel.org release) and reading them interleaved by date would mix those
-stories together.
+(`uclibc-vN`, `freestanding-vN`, `qemu-malta-vN`). Each section is named
+after the tag that published it and is dated by the day its publish run
+started (the tag objects of the first four, v1 and v2 of both tracks, carry
+the later date 2026-09-26); the sections are newest first by date, with the
+tracks interleaved, and the track is the prefix of the section name.
 
 ## Unreleased
 
 ### Changed
+- comments only, no change to what is built: `uclibc/build.sh` no longer
+  says all three target flags are baked into gcc (only `-march=mips2` is) and
+  says the adjtimex patch covers a branch that headers defining
+  `__NR_clock_adjtime` do not compile (the Linux 6.1 o32 headers in the
+  freestanding image do; the 6.18 headers were not inspected); the header of that patch says the same instead of
+  "this device runs 2.6.30.9"; `isa/isa-audit` says `isa-allowlist` is a
+  wrapper, not the same script.
+- docs: README, AGENTS.md and this file brought in line with the code. The
+  README `Versions` table gains `freestanding-v3`, `freestanding-v4` and
+  `uclibc-v4` (digests read from the registry), the digest now comes from
+  the `manifest` job summary, the build time is "about an hour" in both
+  places, the release example uses `<N>`, and the claim that every row builds
+  identical binaries is limited to v1 and v2 (`uclibc-v3` changed libc).
+  AGENTS.md says three images, lists the qemu kernel target, tag and
+  workflow input, and no longer says the target flags are baked into gcc:
+  only `-march=mips2` is (`--with-arch`), the other two reach the libraries
+  through `CFLAGS_FOR_TARGET`. The freestanding-v4 section is dated by the run
+  that published it (2026-11-09; the first run, on 2026-11-05, was cancelled
+  after hanging). No image change.
 - ci: a tag now builds each architecture on a runner of that architecture
   (`ubuntu-24.04-arm` for arm64) and joins them under the version tag in a
   `manifest` job, instead of building arm64 under QEMU on the amd64 runner.
@@ -41,7 +60,7 @@ stories together.
   documentary -- an explicit line here is not left to an implicit default
   drifting out from under it unnoticed a second time.
 
-## freestanding-v4 (2026-11-05)
+## freestanding-v4 (2026-11-09)
 
 ### Added
 - freestanding: `strace` (6.1-0.1, from the same snapshot as the rest), for
