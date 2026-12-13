@@ -11,6 +11,22 @@ tracks interleaved, and the track is the prefix of the section name.
 ## Unreleased
 
 ### Changed
+- uclibc: `uclibc/audit-libs.sh`, the library audit of the image build, now
+  disassembles with `-m mips:isa32`, as `isa/isa-audit` always did. The
+  library objects are flagged mips2, and at that level objdump prints the
+  SPECIAL2 encodings as `.word`, so `mul`, `clz` and `clo` in a library were
+  counted as zero. It also reads its deny list from `isa-audit --print-deny`
+  instead of keeping a shorter copy (it lacked `clo`, `tne`, `tge*`, `tlt*`
+  and the `t*i` forms), so the two audits cannot disagree again. `isa-audit`
+  no longer picks the allow-list mode from the name it was called by (dead:
+  `isa-allowlist` passes `--allowlist`), and its header no longer says it
+  does. `make test` builds one library per
+  denied instruction and checks the library audit refuses each, and that the
+  excused `hardcfr.o` still passes. Run against the real libraries of
+  `uclibc-v4` (20 archives, its binutils 2.47 objdump): no hit, as with the
+  old audit; the one instruction the old decode printed as `.word` there is
+  `jr.hb` in libgcc.a `__speculation_barrier`, which is not on the deny list.
+  The next uclibc build runs it too. No image change until then.
 - docs: README says the digest of a tag published before `freestanding-v4`
   is in the summary of its `publish` job; the `manifest` job exists only
   since the workflow change that published `freestanding-v4`.
